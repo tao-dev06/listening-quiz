@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>听力题库 - 新标准大学英语4 (U1-U4)</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #f0f2f5;
+    min-height: 100vh;
+    display: flex;
+}
+.sidebar {
+    width: 380px; min-width: 380px; height: 100vh;
+    background: #fff; border-right: 1px solid #e2e8f0;
+    display: flex; flex-direction: column; position: sticky; top: 0; overflow: hidden;
+}
+.sidebar-header { padding: 20px 20px 12px; border-bottom: 1px solid #e2e8f0; flex-shrink: 0; }
+.sidebar-header h2 { font-size: 17px; font-weight: 700; color: #1a1a2e; margin-bottom: 4px; }
+.sidebar-header .subtitle { font-size: 13px; color: #94a3b8; }
+.sidebar-search { padding: 10px 20px; border-bottom: 1px solid #e2e8f0; flex-shrink: 0; }
+.sidebar-search input { width: 100%; padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 13px; outline: none; }
+.sidebar-search input:focus { border-color: #6366f1; }
+.sidebar-list { flex: 1; overflow-y: auto; padding: 8px 0; }
+.unit-group { margin-bottom: 2px; }
+.unit-title { padding: 10px 20px 6px; font-size: 13px; font-weight: 700; color: #6366f1; cursor: pointer; user-select: none; display: flex; align-items: center; gap: 6px; }
+.unit-title .arrow { font-size: 10px; transition: transform 0.2s; display: inline-block; }
+.unit-title.collapsed .arrow { transform: rotate(-90deg); }
+.unit-questions.collapsed { display: none; }
+.passage-item { display: flex; align-items: center; padding: 7px 20px 7px 32px; cursor: pointer; transition: background 0.15s; font-size: 13px; gap: 10px; }
+.passage-item:hover { background: #f5f3ff; }
+.passage-item.active { background: #eef2ff; border-left: 3px solid #6366f1; padding-left: 29px; }
+.passage-item .pid { color: #94a3b8; font-size: 12px; font-weight: 600; min-width: 62px; flex-shrink: 0; }
+.passage-item .pinfo { color: #475569; flex: 1; }
+.passage-item .presult { font-size: 12px; font-weight: 600; flex-shrink: 0; }
+.passage-item.done { background: #f0fdf4; }
+.passage-item.done .presult { color: #10b981; }
+
+.main { flex: 1; display: flex; justify-content: center; align-items: flex-start; padding: 30px 20px; min-width: 0; }
+.container { width: 100%; max-width: 760px; background: #fff; border-radius: 16px; box-shadow: 0 4px 24px rgba(0,0,0,0.08); padding: 36px 32px 28px; }
+.header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; flex-wrap: wrap; gap: 10px; }
+.header h1 { font-size: 20px; font-weight: 700; color: #1a1a2e; }
+.stats { display: flex; gap: 18px; font-size: 14px; color: #666; }
+.stats span { white-space: nowrap; }
+.stats .count { color: #6366f1; font-weight: 600; }
+.progress-bar { width: 100%; height: 4px; background: #e5e7eb; border-radius: 2px; margin-bottom: 24px; overflow: hidden; }
+.progress-bar .fill { height: 100%; background: linear-gradient(90deg, #6366f1, #8b5cf6); border-radius: 2px; transition: width 0.4s ease; }
+
+.passage-header { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px 12px 0 0; padding: 16px 24px; }
+.passage-header .ph-unit { font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
+.passage-header .ph-title { font-size: 16px; font-weight: 700; color: #1a1a2e; }
+
+.question-block { border: 1px solid #e2e8f0; border-top: none; padding: 20px 24px; }
+.question-block:last-child { border-radius: 0 0 12px 12px; }
+.question-block.answered-correct { background: #f0fdf4; border-left: 3px solid #10b981; }
+.question-block.answered-wrong { background: #fef2f2; border-left: 3px solid #ef4444; }
+
+.qb-num { font-size: 13px; font-weight: 700; color: #6366f1; margin-bottom: 8px; }
+.qb-stem { font-size: 15px; line-height: 1.7; color: #1e293b; margin-bottom: 12px; }
+.qb-options { display: flex; flex-direction: column; gap: 6px; }
+.qb-option { display: flex; align-items: flex-start; padding: 10px 14px; border: 2px solid #e2e8f0; border-radius: 8px; cursor: pointer; transition: all 0.15s; font-size: 14px; color: #334155; background: #fff; line-height: 1.5; }
+.qb-option:hover { border-color: #6366f1; background: #f5f3ff; }
+.qb-option.selected { border-color: #6366f1; background: #eef2ff; }
+.qb-option.correct-answer { border-color: #10b981; background: #ecfdf5; color: #065f46; }
+.qb-option.wrong-answer { border-color: #ef4444; background: #fef2f2; color: #991b1b; }
+.qb-option.disabled { pointer-events: none; }
+.qb-option .letter { width: 26px; height: 26px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; margin-right: 10px; flex-shrink: 0; background: #f1f5f9; color: #64748b; }
+.qb-option.selected .letter { background: #6366f1; color: #fff; }
+.qb-option.correct-answer .letter { background: #10b981; color: #fff; }
+.qb-option.wrong-answer .letter { background: #ef4444; color: #fff; }
+
+.qb-result { margin-top: 10px; padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 500; display: none; }
+.qb-result.show { display: block; }
+.qb-result.correct-r { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+.qb-result.wrong-r { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+
+.passage-result { display: none; margin-top: 20px; padding: 18px 24px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; }
+.passage-result.show { display: block; }
+.passage-result h3 { font-size: 16px; color: #1a1a2e; margin-bottom: 8px; }
+.passage-result .score { font-size: 28px; font-weight: 700; color: #6366f1; margin-bottom: 4px; }
+.passage-result .score-text { font-size: 13px; color: #94a3b8; }
+
+.actions { display: flex; gap: 12px; margin-top: 20px; }
+.btn { flex: 1; padding: 12px 20px; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+.btn-primary { background: #6366f1; color: #fff; }
+.btn-primary:hover { background: #4f46e5; }
+.btn-primary:disabled { background: #c7d2fe; cursor: not-allowed; }
+.btn-secondary { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+.btn-secondary:hover { background: #e2e8f0; }
+.empty-state { text-align: center; padding: 60px 20px; color: #94a3b8; }
+.empty-state h2 { font-size: 20px; color: #64748b; margin-bottom: 8px; }
+.empty-state p { font-size: 14px; margin-bottom: 24px; }
+
+@media (max-width: 900px) { .sidebar { display: none; } }
+</style>
+</head>
+<body>
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-header"><h2>听力题库浏览</h2><div class="subtitle">共 16 大题 · 62 小题 · U1-U4</div></div>
+    <div class="sidebar-search"><input type="text" id="searchInput" placeholder="搜索大题..." oninput="filterPassages()"></div>
+    <div class="sidebar-list" id="sidebarList"></div>
+</div>
+<div class="main">
+    <div class="container">
+        <div class="header">
+            <h1>听力题库</h1>
+            <div class="stats">
+                <span>已完成 <span class="count" id="doneCount">0</span>/16</span>
+                <span>总正确 <span class="count" id="totalCorrect">0</span></span>
+            </div>
+        </div>
+        <div class="progress-bar"><div class="fill" id="progressFill" style="width:0%"></div></div>
+        <div id="quizArea"></div>
+        <div id="passageResult" class="passage-result"></div>
+        <div class="actions" id="actionArea"></div>
+    </div>
+</div>
+
+<script>
+const ALL_PASSAGES = [{"unit": "U1", "passage": 1, "questions": [{"num": 1, "stem": "What is life in Zhouzhuang like?", "options": ["Busy and exciting.", "Rapid and comfortable.", "Quiet and simple.", "Full and interesting."], "correct": "Quiet and simple.", "correct_letter": "c"}, {"num": 2, "stem": "Where is the speaker's hometown?", "options": ["Zhouzhuang.", "Shanghai.", "Not mentioned.", "Far away from Zhouzhuang."], "correct": "Shanghai.", "correct_letter": "b"}, {"num": 3, "stem": "How does Zhouzhuang look now compared with what Chen Yifei painted?", "options": ["It is exactly the same as painted by Chen Yifei.", "It is a little bit different from what Chen Yifei painted.", "It is very different from what Chen Yifei painted.", "It is totally different from what Chen Yifei painted."], "correct": "It is a little bit different from what Chen Yifei painted.", "correct_letter": "b"}, {"num": 4, "stem": "What does the speaker like most about Zhouzhuang?", "options": ["The boats on the rivers.", "The traditional buildings there.", "The traditional stringed and woodwind melodies in teahouses.", "Lights, music and flowing clear water."], "correct": "Lights, music and flowing clear water.", "correct_letter": "d"}, {"num": 5, "stem": "What does the speaker think about young people leaving Zhouzhuang?", "options": ["Those who are leaving Zhouzhuang for larger cities fail to see its beauty.", "It's good for young people to leave Zhouzhuang to look for a better life.", "Life in Zhouzhuang might be dull, as it is too simple.", "Young people who are leaving Zhouzhuang will return one day and never leave again."], "correct": "Those who are leaving Zhouzhuang for larger cities fail to see its beauty.", "correct_letter": "a"}], "count": 5}, {"unit": "U1", "passage": 2, "questions": [{"num": 1, "stem": "What is the passage mainly about?", "options": ["Exercise to do on the weekend.", "How to release your stress.", "How to make use of weekends to improve your life.", "Tips for getting ready for work."], "correct": "How to make use of weekends to improve your life.", "correct_letter": "c"}, {"num": 2, "stem": "What is a benefit of the weekend mentioned in the passage?", "options": ["You can learn from a book how to improve your life.", "You can decompress or get energized.", "You can forget the brutal week.", "The work load will be light."], "correct": "You can decompress or get energized.", "correct_letter": "b"}, {"num": 3, "stem": "Which of the following is true according to the passage?", "options": ["You can sleep as long as you like because it is good for your appearance.", "Fresh air is good for improving your life.", "We seldom read paper books now.", "Laughing can strengthen the immune system and reduce the chances of a heart attack or stroke."], "correct": "You can sleep as long as you like because it is good for your appearance.", "correct_letter": "a"}], "count": 3}, {"unit": "U1", "passage": 3, "questions": [{"num": 1, "stem": "What is the passage mainly about?", "options": ["The memory of the speaker's terrible business trip.", "The effect a clerk's smile had on the speaker after his difficult journey.", "The way the speaker got refreshed after a long and terrible trip.", "The introduction of a good hotel the speaker once stayed at."], "correct": "The effect a clerk's smile had on the speaker after his difficult journey.", "correct_letter": "b"}, {"num": 2, "stem": "Why couldn't the speaker get a taxi?", "options": ["Because it was too expensive.", "Because it was too early to get a taxi.", "Because too many people were waiting for taxis, which were few as it was a holiday.", "Because it was a holiday and there was no taxi during holidays in that city."], "correct": "Because too many people were waiting for taxis, which were few as it was a holiday.", "correct_letter": "c"}, {"num": 3, "stem": "What happened to the speaker during the trip?", "options": ["It was raining heavily.", "He had his wallet stolen.", "He did not have an umbrella.", "The luggage was heavy."], "correct": "He had his wallet stolen.", "correct_letter": "b"}], "count": 3}, {"unit": "U2", "passage": 1, "questions": [{"num": 1, "stem": "What is the passage mainly about?", "options": ["When people should smile.", "How people should smile.", "What smiles can do to people.", "What causes people to smile."], "correct": "What smiles can do to people.", "correct_letter": "c"}, {"num": 2, "stem": "What happens when you smile according to the passage?", "options": ["Your heart rate accelerates.", "You feel relaxed.", "You feel satisfied.", "Your blood pressure rises."], "correct": "You feel relaxed.", "correct_letter": "b"}, {"num": 3, "stem": "What does the speaker imply about smiling?", "options": ["It takes effort to smile.", "It is hard to smile.", "Smiles can take the place of medication.", "A smile costs nothing."], "correct": "A smile costs nothing.", "correct_letter": "d"}], "count": 3}, {"unit": "U2", "passage": 2, "questions": [{"num": 1, "stem": "What is the passage mainly about?", "options": ["International Right to Know Day in Africa.", "The significance of International Right to Know Day.", "The history of International Right to Know Day.", "An introduction to International Right to Know Day."], "correct": "An introduction to International Right to Know Day.", "correct_letter": "d"}, {"num": 2, "stem": "What is the purpose of International Right to Know Day?", "options": ["To promote the right to information in Africa.", "To promote the freedom of governments.", "To promote gender equality.", "To promote transparency in health and aid."], "correct": "To promote the right to information in Africa.", "correct_letter": "a"}, {"num": 3, "stem": "What is one benefit of the right to information?", "options": ["Improves transparency in gender equality.", "Helps governments to operate more efficiently.", "Improves people's health.", "Reduces corruption."], "correct": "Improves people's health.", "correct_letter": "c"}], "count": 3}, {"unit": "U2", "passage": 3, "questions": [{"num": 1, "stem": "What does the passage mainly talk about?", "options": ["Citizen's willingness to provide financial aid.", "Citizen's willingness to assist a stranger.", "Citizen's willingness to join charitable institutions.", "Citizen's willingness to volunteer time."], "correct": "Citizen's willingness to join charitable institutions.", "correct_letter": "c"}, {"num": 2, "stem": "Which country ranked last in the survey?", "options": ["Germany.", "Belgium.", "U.K.", "Switzerland."], "correct": "U.K.", "correct_letter": "c"}, {"num": 3, "stem": "According to the passage, what is true about the people in the country that ranked last?", "options": ["They are very generous.", "They do not trust charities.", "They choose to save money for future use.", "They are not good at helping others."], "correct": "They are not good at helping others.", "correct_letter": "d"}], "count": 3}, {"unit": "U2", "passage": 4, "questions": [{"num": 1, "stem": "What is the passage mainly about?", "options": ["The communication between physicians and patients is not effective enough.", "U.S. patients need better health equipment.", "The relationship between physicians and patients needs to be improved.", "Scientific advances cannot keep up with health care needs."], "correct": "The communication between physicians and patients is not effective enough.", "correct_letter": "a"}, {"num": 2, "stem": "What does the speaker question?", "options": ["Scientific advances in medicine and health are good for people.", "Whether chronic diseases are preventable.", "Whether the general public really understands the impact of lifestyle choices.", "Physicians are making good use of health information."], "correct": "Whether the general public really understands the impact of lifestyle choices.", "correct_letter": "c"}, {"num": 3, "stem": "According to the passage, what should patients try to do?", "options": ["Understand the nutrition information on a food package.", "Visit their physician regularly.", "Remember the benefits of screening for early detection of disease.", "Try to understand the messages from their physician and the public health community."], "correct": "Try to understand the messages from their physician and the public health community.", "correct_letter": "d"}], "count": 3}, {"unit": "U3", "passage": 1, "questions": [{"num": 1, "stem": "What is the passage mainly about?", "options": ["Poor health outcomes in the U.S.", "Lack of medical expertise in the U.S.", "Approaches to addressing low health literacy in the U.S.", "Lack of effective health care in the U.S."], "correct": "Approaches to addressing low health literacy in the U.S.", "correct_letter": "c"}, {"num": 2, "stem": "Who released a report on health literacy?", "options": ["Local medical societies.", "The health care community.", "Relevant nonmedical organizations.", "The AMA."], "correct": "The AMA.", "correct_letter": "d"}, {"num": 3, "stem": "According to the passage, what are physicians asked to do?", "options": ["To make their communication with patients more effective.", "To identify a barrier to effective health care.", "To embrace the groundwork laid by the experts.", "To increase people's awareness of the issue of low health literacy."], "correct": "To make their communication with patients more effective.", "correct_letter": "a"}, {"num": 4, "stem": "What does the AMA suggest?", "options": ["Professional health care education should be provided everyone.", "Knowledge about disease prevention should be spread.", "Expertise should be shared across disciplines.", "Health literacy training should be given to the adult education community."], "correct": "Expertise should be shared across disciplines.", "correct_letter": "c"}, {"num": 5, "stem": "According to the AMA, what should doctors change?", "options": ["The way they communicate with the public.", "The way they communicate with patients.", "The way they communicate with a diverse population.", "The way they address the issue of low health literacy."], "correct": "The way they communicate with the public.", "correct_letter": "a"}], "count": 5}, {"unit": "U3", "passage": 2, "questions": [{"num": 1, "stem": "What is the passage mainly about?", "options": ["China's enormous potential for philanthropy.", "Billionaire capital of the world.", "Charity problems in China.", "Chinese billionaire, Jack Ma."], "correct": "Charity problems in China.", "correct_letter": "c"}, {"num": 2, "stem": "Which of the following is true according to the passage?", "options": ["China's first charity law was passed in March and went into effect in September.", "China's first charity law was passed in September and went into effect in November.", "Beijing became the billionaire capital of the world in March.", "The number of billionaires in China reached 540 in March."], "correct": "China's first charity law was passed in March and went into effect in September.", "correct_letter": "a"}, {"num": 3, "stem": "What is one problem with charity in China?", "options": ["Chinese billionaires are unwilling to donate money to charities.", "China doesn't have many billionaires.", "Charities in China don't lack money.", "China lacks a developed system to ensure that donations go to good use."], "correct": "China lacks a developed system to ensure that donations go to good use.", "correct_letter": "d"}, {"num": 4, "stem": "What does the passage say about Chinese donors and charities?", "options": ["Chinese donors and charities know well about modern philanthropic practices.", "Chinese donors and charities don't know much about modern philanthropic practices.", "Ultra-rich philanthropists in China appeared 20 years ago.", "Chinese philanthropy will closely follow the steps of Western philanthropy."], "correct": "Chinese donors and charities don't know much about modern philanthropic practices.", "correct_letter": "b"}], "count": 4}, {"unit": "U3", "passage": 3, "questions": [{"num": 1, "stem": "When did the event take place?", "options": ["On July 27, 2012.", "On July 27, 2015.", "On June 27, 2012.", "On June 27, 2015."], "correct": "On July 27, 2015.", "correct_letter": "b"}, {"num": 2, "stem": "How long is the journey?", "options": ["71 km.", "Over 1,700 km.", "More than 7,100 km.", "710 km."], "correct": "Over 1,700 km.", "correct_letter": "b"}, {"num": 3, "stem": "How much did the journey cost?", "options": ["More than 1,000,000 yuan.", "About 900,000 yuan.", "100,000 US dollars.", "About 50,000 US dollars."], "correct": "About 900,000 yuan.", "correct_letter": "b"}, {"num": 4, "stem": "What do we learn about the place?", "options": ["It is a place built specially for children with no limbs.", "The place is in southeast China's Jiangsu Province.", "The person in charge taught children there to play ping-pong.", "Some of the children there had been to London."], "correct": "It is a place built specially for children with no limbs.", "correct_letter": "a"}, {"num": 5, "stem": "How many people went on the journey?", "options": ["Three.", "Four.", "Five.", "Six."], "correct": "Five.", "correct_letter": "c"}], "count": 5}, {"unit": "U3", "passage": 4, "questions": [{"num": 1, "stem": "What has the government focused on?", "options": ["The government has made sure to build more schools.", "The government has focused on building good school facilities.", "The government has focused on providing all children with a good education.", "The government has emphasized on the need for well-trained teachers."], "correct": "The government has focused on providing all children with a good education.", "correct_letter": "c"}, {"num": 2, "stem": "What is the problem with rural schools?", "options": ["They don't have adequate facilities and well-trained teachers.", "They have no good students.", "They do not have enough teachers.", "They give their students too few tests."], "correct": "They don't have adequate facilities and well-trained teachers.", "correct_letter": "a"}, {"num": 3, "stem": "What do most rural schools emphasize?", "options": ["Learning practical skills.", "Helping students and their communities.", "Getting high test scores.", "Raising money for rural communities."], "correct": "Getting high test scores.", "correct_letter": "c"}, {"num": 4, "stem": "What do we know about Diane?", "options": ["Diane made it possible to set up the Rural China Education Foundation.", "Diane worked in China as an English teacher.", "Diane did research on rural schools.", "Diane compared the curriculum used in rural schools with that of urban schools."], "correct": "Diane worked in China as an English teacher.", "correct_letter": "b"}], "count": 4}, {"unit": "U3", "passage": 5, "questions": [{"num": 1, "stem": "What is the goal of the Rural China Education Foundation?", "options": ["To help rural students with their study.", "To promote education for people in rural China.", "To improve the teaching quality in rural China.", "To broaden rural students' horizon."], "correct": "To promote education for people in rural China.", "correct_letter": "b"}, {"num": 2, "stem": "What is one activity of the foundation?", "options": ["Organizing summer camps to improve students' education.", "Working with local teachers and schools to improve teacher training.", "Providing appropriate books for local students.", "Cooperating with some specific rural schools to make improvement."], "correct": "Organizing summer camps to improve students' education.", "correct_letter": "a"}, {"num": 3, "stem": "What is an example of the foundation's work?", "options": ["Cooperation with many rural schools.", "Cooperation with some passionate Chinese teachers from urban schools.", "A cooperative program with a rural school in Shanxi.", "A cooperative program with the government."], "correct": "A cooperative program with a rural school in Shanxi.", "correct_letter": "c"}, {"num": 4, "stem": "What does the speaker believe?", "options": ["China's rural schools need more attention.", "Rural schools lack qualified teaching staff.", "Well educated people are encouraged to involve in such a project.", "A small number of people can make a positive impact on the lives of others."], "correct": "A small number of people can make a positive impact on the lives of others.", "correct_letter": "d"}], "count": 4}, {"unit": "U4", "passage": 1, "questions": [{"num": 1, "stem": "Why is big data important to the health care industry?", "options": ["Because health care is a high-level industry.", "Because big data actually can help the health care industry to overcome the challenges it faces.", "Because big data technology is not welcome in this industry.", "Because this industry lacks money to use the big data technology."], "correct": "Because big data actually can help the health care industry to overcome the challenges it faces.", "correct_letter": "b"}, {"num": 2, "stem": "What is one challenge the health care industry faces?", "options": ["The difficulty of making large profits in hospitals.", "The lack of government funding for hospitals.", "The high cost of health care.", "The high cost of health insurance."], "correct": "The high cost of health care.", "correct_letter": "c"}, {"num": 3, "stem": "How can big data help in hospitals?", "options": ["Using big data can reduce the waiting time in hospitals.", "Using big data can reduce doctors' work.", "Using big data can help identify high-risk patients.", "Using big data can help with storage of patients' records."], "correct": "Using big data can reduce doctors' work.", "correct_letter": "b"}, {"num": 4, "stem": "What is one application of big data in health care?", "options": ["Using wearable technology to track patients' indicators.", "Searching for high-level information from big data through the Internet.", "Using certain indicators to diagnose medical conditions.", "Looking for a good doctor with the help of the Internet."], "correct": "Using wearable technology to track patients' indicators.", "correct_letter": "a"}, {"num": 5, "stem": "Why are hospitals using big data?", "options": ["Because patients pay more for treatment now.", "Because patients can now easily get information about their illness from the Internet.", "Because patients feel that doctors need to increase their medical knowledge.", "Because most patients are not satisfied with their experiences in hospitals."], "correct": "Because patients can now easily get information about their illness from the Internet.", "correct_letter": "b"}], "count": 5}, {"unit": "U4", "passage": 2, "questions": [{"num": 1, "stem": "What does the passage say about big data?", "options": ["Big data is now not so popular as before.", "Big data has brought benefits, and challenges as well.", "Big data has been used by most companies.", "Companies have to learn how to pay for the data."], "correct": "Big data has brought benefits, and challenges as well.", "correct_letter": "b"}, {"num": 2, "stem": "Why does the speaker mention Facebook?", "options": ["To show that Facebook doesn't use traditional processing software.", "To show Facebook had predicted the storage problem for big data.", "To show the extent of Facebook's storage problem and to suggest why it was crucial for the problem to be solved quickly.", "To show how Facebook dealt with big data."], "correct": "To show the extent of Facebook's storage problem and to suggest why it was crucial for the problem to be solved quickly.", "correct_letter": "c"}, {"num": 3, "stem": "What can experts do with big data?", "options": ["They can consider all the factors and analyze the measurable ones.", "They can analyze, record and store data concerning both measurable and unmeasurable factors.", "They can identify high-quality information from big data.", "They can use data to track the information they want to know."], "correct": "They can analyze, record and store data concerning both measurable and unmeasurable factors.", "correct_letter": "b"}, {"num": 4, "stem": "Why do companies need to use new technologies for big data?", "options": ["Because it can save time and energy of workers.", "Because it can reduce the cost.", "Because in this way companies can use big data effectively.", "Because companies usually have a lot of information to deal with."], "correct": "Because in this way companies can use big data effectively.", "correct_letter": "c"}], "count": 4}, {"unit": "U4", "passage": 3, "questions": [{"num": 1, "stem": "What is the main idea of the passage?", "options": ["Most companies are still processing big data by using traditional methods.", "Big data is difficult to measure and contain, and needs the help of new technologies to do so.", "Big data is playing an important role in our work.", "Big data will have a profound influence on our society."], "correct": "Big data is difficult to measure and contain, and needs the help of new technologies to do so.", "correct_letter": "b"}, {"num": 2, "stem": "Which of the following is true?", "options": ["All the data is important because we can get useful information from them.", "It is not difficult to measure big data because the measuring method is the same for any amount of data.", "WeChat and QQ have to deal with large amounts of data every day.", "Only a few data is hard to be analyzed and stored."], "correct": "WeChat and QQ have to deal with large amounts of data every day.", "correct_letter": "c"}, {"num": 3, "stem": "How many people use WeChat?", "options": ["272 million people.", "217 million people.", "Nearly 1 billion people.", "More than 1 billion people."], "correct": "272 million people.", "correct_letter": "a"}, {"num": 4, "stem": "How do companies deal with big data now?", "options": ["Just by using traditional methods.", "By combining new technology and traditional methods.", "Generally by using new technologies.", "By using more computers."], "correct": "Generally by using new technologies.", "correct_letter": "c"}], "count": 4}, {"unit": "U4", "passage": 4, "questions": [{"num": 1, "stem": "What does the passage imply about big data?", "options": ["Big data is still considered a new field.", "Compared with small companies, big companies depend on big data more.", "Big data has successfully influenced various types of product development.", "Big data will play a bigger role in our lives."], "correct": "Compared with small companies, big companies depend on big data more.", "correct_letter": "b"}, {"num": 2, "stem": "Which industry is NOT mentioned as being influenced by big data?", "options": ["Education.", "Health care.", "Online retailing.", "Advertising."], "correct": "Education.", "correct_letter": "a"}, {"num": 3, "stem": "What can big data be used for?", "options": ["Big data can be used to get a better understanding of diseases.", "Big data can be used to study the stars.", "Big data can be used to produce new energy.", "Big data can help us understand more about our genes."], "correct": "Big data can be used to produce new energy.", "correct_letter": "c"}, {"num": 4, "stem": "What is the speaker's attitude toward big data?", "options": ["Cautious.", "Vague.", "Optimistic.", "Pessimistic."], "correct": "Optimistic.", "correct_letter": "c"}], "count": 4}];
+let passagePool = [];
+let currentPassage = null;
+let answeredCount = 0;
+let totalDone = 0;
+let totalCorrectSub = 0;
+let passageStatus = {};
+
+function shuffle(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function resetPool() {
+    passagePool = shuffle(ALL_PASSAGES);
+    totalDone = 0; totalCorrectSub = 0; answeredCount = 0;
+    currentPassage = null; passageStatus = {};
+    updateStats(); renderSidebar();
+}
+
+function updateStats() {
+    document.getElementById('doneCount').textContent = totalDone;
+    document.getElementById('totalCorrect').textContent = totalCorrectSub;
+    document.getElementById('progressFill').style.width = (totalDone / ALL_PASSAGES.length * 100) + '%';
+}
+
+function nextPassage() {
+    if (passagePool.length === 0) { renderEmpty(); return; }
+    currentPassage = passagePool.pop();
+    answeredCount = 0;
+    updateStats();
+    renderPassage();
+    highlightSidebar(currentPassage.unit, currentPassage.passage);
+}
+
+function jumpToPassage(unit, passage) {
+    const idx = passagePool.findIndex(p => p.unit === unit && p.passage === passage);
+    if (idx >= 0) { currentPassage = passagePool.splice(idx, 1)[0]; }
+    else { currentPassage = ALL_PASSAGES.find(p => p.unit === unit && p.passage === passage); if (currentPassage) { passagePool = passagePool.filter(p => !(p.unit === unit && p.passage === passage)); } }
+    answeredCount = 0; updateStats();
+    renderPassage(); highlightSidebar(unit, passage);
+}
+
+function renderPassage() {
+    const p = currentPassage;
+    if (!p) return;
+    let html = '';
+    html += '<div class="passage-header"><div class="ph-unit">' + p.unit + ' · Passage ' + p.passage + '</div><div class="ph-title">共 ' + p.count + ' 道小题</div></div>';
+    p.questions.forEach((q, idx) => {
+        html += '<div class="question-block" id="qb-' + idx + '">';
+        html += '<div class="qb-num">第 ' + q.num + ' 题</div>';
+        html += '<div class="qb-stem">' + q.stem + '</div>';
+        html += '<div class="qb-options">';
+        const letters = ['A','B','C','D'];
+        q.options.forEach((opt, oi) => {
+            html += '<div class="qb-option" data-qidx="' + idx + '" data-oidx="' + oi + '" onclick="selectSubOption(' + idx + ',' + oi + ', this)">';
+            html += '<span class="letter">' + letters[oi] + '</span><span>' + opt + '</span></div>';
+        });
+        html += '</div>';
+        html += '<div class="qb-result" id="result-' + idx + '"></div>';
+        html += '</div>';
+    });
+    document.getElementById('quizArea').innerHTML = html;
+    document.getElementById('passageResult').innerHTML = ''; document.getElementById('passageResult').classList.remove('show');
+    document.getElementById('actionArea').innerHTML =
+        '<button class="btn btn-secondary" onclick="skipPassage()">跳过</button>' +
+        '<button class="btn btn-secondary" onclick="resetPool(); nextPassage();">重新开始</button>';
+}
+
+function selectSubOption(qidx, oidx, el) {
+    const block = document.getElementById('qb-' + qidx);
+    if (block.classList.contains('answered-correct') || block.classList.contains('answered-wrong')) return;
+    const q = currentPassage.questions[qidx];
+    const selected = q.options[oidx];
+    const isCorrect = selected === q.correct;
+
+    // 禁用该小题所有选项
+    const opts = block.querySelectorAll('.qb-option');
+    opts.forEach(o => o.classList.add('disabled'));
+
+    // 标记选中
+    el.classList.add('selected');
+    if (isCorrect) {
+        el.classList.add('correct-answer');
+        block.classList.add('answered-correct');
+        totalCorrectSub++;
+    } else {
+        el.classList.add('wrong-answer');
+        block.classList.add('answered-wrong');
+        // 高亮正确答案
+        const correctIdx = {'a':0,'b':1,'c':2,'d':3}[q.correct_letter];
+        block.querySelector('.qb-option[data-oidx="' + correctIdx + '"]').classList.add('correct-answer');
+    }
+
+    const resultDiv = document.getElementById('result-' + qidx);
+    resultDiv.className = 'qb-result show ' + (isCorrect ? 'correct-r' : 'wrong-r');
+    resultDiv.textContent = isCorrect ? '✅ 正确' : ('❌ 正确答案：' + q.correct_letter.toUpperCase() + '. ' + q.correct);
+    answeredCount++;
+
+    // 检查是否所有小题都已答完
+    if (answeredCount === currentPassage.count) {
+        showPassageResult();
+    }
+}
+
+function showPassageResult() {
+    const correctInPassage = currentPassage.questions.filter((q, i) => {
+        const block = document.getElementById('qb-' + i);
+        return block && block.classList.contains('answered-correct');
+    }).length;
+    totalDone++;
+    const key = currentPassage.unit + '-' + currentPassage.passage;
+    passageStatus[key] = correctInPassage + '/' + currentPassage.count;
+    updateStats();
+    updateSidebarItem(currentPassage.unit, currentPassage.passage, correctInPassage + '/' + currentPassage.count);
+
+    const resultDiv = document.getElementById('passageResult');
+    resultDiv.innerHTML = '<h3>本大题完成</h3><div class="score">' + correctInPassage + ' / ' + currentPassage.count + '</div><div class="score-text">共 ' + currentPassage.count + ' 题，答对 ' + correctInPassage + ' 题</div>';
+    resultDiv.classList.add('show');
+    document.getElementById('actionArea').innerHTML =
+        '<button class="btn btn-primary" onclick="nextPassage()">' + (passagePool.length > 0 ? '下一大题' : '查看结果') + '</button>' +
+        '<button class="btn btn-secondary" onclick="resetPool(); nextPassage();">重新开始</button>';
+}
+
+function skipPassage() {
+    const allAnswered = currentPassage.questions.every((q, i) => {
+        const block = document.getElementById('qb-' + i);
+        return block && (block.classList.contains('answered-correct') || block.classList.contains('answered-wrong'));
+    });
+    passagePool.push(currentPassage);
+    nextPassage();
+}
+
+function renderEmpty() {
+    const totalQuestions = ALL_PASSAGES.reduce((s, p) => s + p.count, 0);
+    document.getElementById('quizArea').innerHTML = '<div class="empty-state"><h2>题库已刷完！</h2><p>共 ' + ALL_PASSAGES.length + ' 大题 / ' + totalQuestions + ' 小题 | 总正确 ' + totalCorrectSub + ' 题</p></div>';
+    document.getElementById('passageResult').innerHTML = ''; document.getElementById('passageResult').classList.remove('show');
+    document.getElementById('actionArea').innerHTML = '<button class="btn btn-primary" onclick="resetPool(); nextPassage();">再来一轮</button>';
+    updateStats();
+}
+
+function renderSidebar(filter) {
+    const list = document.getElementById('sidebarList');
+    const groups = {}; ALL_PASSAGES.forEach(p => { if (!groups[p.unit]) groups[p.unit] = []; groups[p.unit].push(p); });
+    let html = ''; const filterLower = (filter || '').toLowerCase();
+    for (const unit of ['U1','U2','U3','U4']) {
+        const ps = groups[unit] || [];
+        const filteredPs = filter ? ps.filter(p => (unit + '-P' + p.passage).toLowerCase().includes(filterLower)) : ps;
+        if (filteredPs.length === 0) continue;
+        const collapsed = filter ? false : (unit !== 'U1');
+        html += '<div class="unit-group"><div class="unit-title' + (collapsed ? ' collapsed' : '') + '" onclick="toggleUnit(this)"><span class="arrow">▼</span> ' + unit + ' (' + filteredPs.length + '大题)</div>';
+        html += '<div class="unit-questions' + (collapsed ? ' collapsed' : '') + '">';
+        filteredPs.forEach(p => {
+            const key = p.unit + '-' + p.passage;
+            const doneClass = passageStatus[key] ? ' done' : '';
+            const activeClass = currentPassage && currentPassage.unit === p.unit && currentPassage.passage === p.passage ? ' active' : '';
+            html += '<div class="passage-item' + doneClass + activeClass + '" onclick="jumpToPassage(\'' + p.unit + '\',' + p.passage + ')">';
+            html += '<span class="pid">' + p.unit + '-P' + p.passage + '</span>';
+            html += '<span class="pinfo">' + p.count + ' 小题</span>';
+            html += '<span class="presult">' + (passageStatus[key] || '') + '</span>';
+            html += '</div>';
+        });
+        html += '</div></div>';
+    }
+    list.innerHTML = html;
+}
+
+function toggleUnit(el) { el.classList.toggle('collapsed'); el.nextElementSibling.classList.toggle('collapsed'); }
+
+function highlightSidebar(unit, passage) {
+    document.querySelectorAll('.passage-item').forEach(el => el.classList.remove('active'));
+    const item = document.querySelector('.passage-item[onclick*="' + unit + '\',' + passage + ')"]');
+    if (item) { item.classList.add('active'); item.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+}
+
+function updateSidebarItem(unit, passage, result) {
+    document.querySelectorAll('.passage-item').forEach(el => {
+        if (el.querySelector('.pid').textContent === unit + '-P' + passage) {
+            el.classList.add('done'); el.querySelector('.presult').textContent = result;
+        }
+    });
+}
+
+function filterPassages() { renderSidebar(document.getElementById('searchInput').value); }
+
+resetPool(); renderSidebar(); nextPassage();
+</script>
+</body>
+</html>
